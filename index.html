@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f7f5">
+  <title>PDF Form Studio</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" data-icon="file-text"></span><span>PDF Form Studio</span></div>
+    <div class="top-actions">
+      <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+      <button id="open" class="button secondary"><span data-icon="upload"></span>Mở PDF</button>
+      <button id="download" class="button primary" disabled><span data-icon="download"></span>Tải PDF xuống</button>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <h1>Chỉnh sửa biểu mẫu PDF</h1>
+        <p>Thêm các trường có thể điền vào tài liệu PDF của bạn.</p>
+      </div>
+      <div class="privacy"><span data-icon="shield-check"></span>Xử lý ngay trên thiết bị</div>
+    </section>
+    <div id="notice" role="status" hidden></div>
+    <section class="studio" aria-label="Trình chỉnh sửa">
+      <aside class="sidebar">
+        <div class="tools">
+          <h2>Công cụ biểu mẫu</h2>
+          <p>Chọn một trường rồi bấm vào trang PDF để đặt trường.</p>
+          <div class="tool-list">
+            <button class="tool" data-tool="select" aria-pressed="true"><span class="tool-icon" data-icon="mouse-pointer-2"></span><span>Chọn trường<small>Di chuyển hoặc chỉnh sửa</small></span></button>
+            <button class="tool" data-tool="text" aria-pressed="false"><span class="tool-icon" data-icon="type"></span><span>Văn bản<small>Ô nhập nội dung</small></span></button>
+            <button class="tool" data-tool="checkbox" aria-pressed="false"><span class="tool-icon" data-icon="square-check"></span><span>Hộp kiểm<small>Bật hoặc tắt lựa chọn</small></span></button>
+            <button class="tool" data-tool="radio" aria-pressed="false"><span class="tool-icon" data-icon="circle-dot"></span><span>Nút radio<small>Một lựa chọn trong nhóm</small></span></button>
+            <button class="tool" data-tool="signature" aria-pressed="false"><span class="tool-icon" data-icon="signature"></span><span>Chữ ký<small>Trường chữ ký số</small></span></button>
+          </div>
+        </div>
+        <div class="field-section">
+          <h2>Trường đã thêm <span id="count">0</span></h2>
+          <div id="field-list"></div>
+          <div id="properties" hidden>
+            <label id="field-label" for="name">Tên trường</label>
+            <input id="name" maxlength="100" spellcheck="false">
+            <div id="radio-properties" hidden>
+              <label for="option">Giá trị lựa chọn</label>
+              <input id="option" maxlength="100">
+            </div>
+            <button class="button delete" id="remove"><span data-icon="trash-2"></span>Xóa trường</button>
+          </div>
+        </div>
+        <div class="sidebar-footer"><span data-icon="lock-keyhole"></span><span>Tài liệu chỉ nằm trong trình duyệt của bạn.</span></div>
+      </aside>
+      <section class="viewer" aria-label="Tài liệu PDF">
+        <div class="viewer-top">
+          <div class="document"><span class="doc-icon" data-icon="file-text"></span><span><strong id="filename">Đang mở tài liệu…</strong><small id="doc-meta"></small></span></div>
+          <div class="zoom" aria-label="Thu phóng"><button id="zoom-out" title="Thu nhỏ" aria-label="Thu nhỏ" data-icon="minus"></button><button id="zoom-reset" title="Vừa chiều rộng">100%</button><button id="zoom-in" title="Phóng to" aria-label="Phóng to" data-icon="plus"></button></div>
+        </div>
+        <div class="viewport" id="viewport">
+          <div class="paper" id="paper" hidden><canvas id="canvas"></canvas><div id="fields" aria-label="Các trường trên trang"></div></div>
+          <div id="viewer-message">Đang mở tài liệu…</div>
+        </div>
+        <div class="viewer-bottom"><span id="page-label"></span><div class="pagination"><button id="prev" title="Trang trước" aria-label="Trang trước" data-icon="chevron-left"></button><button id="next" title="Trang sau" aria-label="Trang sau" data-icon="chevron-right"></button></div></div>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
