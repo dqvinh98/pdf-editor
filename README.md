@@ -30,3 +30,11 @@ npm run preview
 ```
 
 Lệnh build tạo các tệp tĩnh trong `dist/`. Mở địa chỉ Vite in ra, mặc định là <http://localhost:4173>, để kiểm tra bản build. Khi triển khai, đưa toàn bộ nội dung `dist/` lên dịch vụ hosting tệp tĩnh. `npm run preview` chỉ dùng để kiểm tra bản build trên máy local.
+
+## Triển khai lên GitHub Pages
+
+Trong repository GitHub, chọn **Settings → Pages → Build and deployment → Source → GitHub Actions**. Chỉ cần thiết lập nguồn triển khai một lần.
+
+Mỗi khi có commit mới trên `main`, kể cả khi merge pull request, workflow **Deploy GitHub Pages** sẽ cài phụ thuộc, build với đường dẫn `/pdf-editor/` và triển khai nội dung `dist/` nếu build thành công. Bạn cũng có thể chạy lại workflow từ tab **Actions** trên nhánh `main`.
+
+Địa chỉ sau khi triển khai thành công là <https://dqvinh98.github.io/pdf-editor/>.
