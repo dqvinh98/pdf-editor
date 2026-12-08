@@ -31,6 +31,14 @@ npm run preview
 
 Lệnh build tạo các tệp tĩnh trong `dist/`. Mở địa chỉ Vite in ra, mặc định là <http://localhost:4173>, để kiểm tra bản build. Khi triển khai, đưa toàn bộ nội dung `dist/` lên dịch vụ hosting tệp tĩnh. `npm run preview` chỉ dùng để kiểm tra bản build trên máy local.
 
+## Xuất PDF để gửi agreement
+
+1. Thêm trường **Text**, **Checkbox**, **Radio** hoặc **Signature**. Chọn từng trường để đặt tên tiếng Anh, nhập tooltip và đánh dấu **Bắt buộc điền** nếu cần. Các nút radio cùng tên nhóm dùng chung tooltip và thiết lập bắt buộc.
+2. Chọn **Adobe Acrobat Sign** trong **Định dạng xuất**, rồi tải PDF xuống. Các trường mới được gán cho người ký thứ nhất. Trường Signature có viền và dùng tên theo cú pháp Acrobat Sign, ví dụ `Signer Signature_es_:signer1:signature`.
+3. Trong Acrobat Sign, tải PDF vào agreement, thêm người nhận và vào bước xem trước để xác nhận vị trí, người nhận, loại trường, tooltip và thiết lập bắt buộc trước khi gửi.
+
+Chọn **PDF biểu mẫu** để xuất AcroForm thông thường với trường chữ ký số PDF gốc. Tooltip được lưu trong PDF ở cả hai định dạng.
+
 ## Triển khai lên GitHub Pages
 
 Trong repository GitHub, chọn **Settings → Pages → Build and deployment → Source → GitHub Actions**. Chỉ cần thiết lập nguồn triển khai một lần.

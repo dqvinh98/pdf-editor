@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, PDFHexString, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFNumber, PDFHexString, StandardFonts, degrees, rgb, rectangle, setLineWidth, setStrokingColor, stroke } from 'pdf-lib';
 
 const ink = rgb(.11, .20, .17);
 const green = rgb(.04, .38, .29);
@@ -57,9 +57,21 @@ function addSignature(pdf, form, page, name, { x, y, width, height, rotate }) {
   const y2 = y + width * right[1] + height * up[1];
   const field = context.obj({ FT: 'Sig', T: PDFHexString.fromText(name), Kids: [] });
   const ref = context.register(field);
+  const left = Math.min(x, x2);
+  const bottom = Math.min(y, y2);
+  const boxWidth = Math.abs(x2 - x);
+  const boxHeight = Math.abs(y2 - y);
+  const border = Math.min(1, boxWidth / 2, boxHeight / 2);
+  const appearance = context.register(context.formXObject([
+    setStrokingColor(green),
+    setLineWidth(border),
+    rectangle(border / 2, border / 2, boxWidth - border, boxHeight - border),
+    stroke(),
+  ], { BBox: [0, 0, boxWidth, boxHeight] }));
   const widget = context.obj({
     Type: 'Annot', Subtype: 'Widget', Parent: ref, P: page.ref, F: 4,
-    Rect: [Math.min(x, x2), Math.min(y, y2), Math.max(x, x2), Math.max(y, y2)],
+    Rect: [left, bottom, left + boxWidth, bottom + boxHeight],
+    AP: { N: appearance },
     MK: { R: rotate.angle, BC: [.04, .38, .29] },
     BS: { W: 1, S: 'S' },
   });
@@ -67,9 +79,24 @@ function addSignature(pdf, form, page, name, { x, y, width, height, rotate }) {
   field.get(PDFName.of('Kids')).push(widgetRef);
   form.acroForm.addField(ref);
   page.node.addAnnot(widgetRef);
+  return field;
 }
 
-export async function exportPdf(bytes, fields, document) {
+function setFieldProperties(dict, { required, tooltip }) {
+  if (required) dict.set(PDFName.of('Ff'), PDFNumber.of(
+    (dict.lookupMaybe(PDFName.of('Ff'), PDFNumber)?.asNumber() ?? 0) | 2,
+  ));
+  if (tooltip?.trim()) dict.set(PDFName.of('TU'), PDFHexString.fromText(tooltip.trim()));
+}
+
+function getExportName(name, field, adobeSign) {
+  if (!adobeSign) return name;
+  const required = field.required ? '!' : '';
+  const type = field.kind === 'signature' ? ':signature' : '';
+  return required + name + '_es_:signer1' + type;
+}
+
+export async function exportPdf(bytes, fields, document, { adobeSign = false } = {}) {
   const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
   const acroForm = pdf.catalog.getAcroForm();
   if (acroForm?.dict.has(PDFName.of('XFA'))) {
@@ -85,14 +112,23 @@ export async function exportPdf(bytes, fields, document) {
   const radioGroups = new Map();
   const optionsByGroup = new Map();
   const viewports = new Map();
+  const kindsByName = new Map();
 
   for (const field of fields) {
-    const name = field.name.trim();
-    if (!name || name.includes('.')) throw new Error('Tên trường phải có nội dung và không được chứa dấu chấm.');
+    const label = field.name.trim();
+    if (!/^[A-Za-z][A-Za-z0-9 _-]*$/.test(label) || /_es_/i.test(label)) {
+      throw new Error('Tên trường phải bắt đầu bằng chữ cái tiếng Anh và chỉ chứa chữ cái, số, dấu cách, gạch ngang hoặc gạch dưới. Không dùng _es_.');
+    }
+    const kind = kindsByName.get(label);
+    if (kind && !(kind === 'radio' && field.kind === 'radio')) {
+      throw new Error('Tên trường đã được sử dụng: ' + label);
+    }
+    kindsByName.set(label, field.kind);
+    const name = getExportName(label, field, adobeSign);
     const conflicts = [...existing].some(taken =>
       taken === name || taken.startsWith(name + '.') || name.startsWith(taken + '.'));
     if (conflicts && !(field.kind === 'radio' && radioGroups.has(name))) {
-      throw new Error('Tên trường đã được sử dụng: ' + name);
+      throw new Error('Tên trường đã được sử dụng: ' + label);
     }
 
     if (!viewports.has(field.page)) {
@@ -110,12 +146,21 @@ export async function exportPdf(bytes, fields, document) {
       rotate: degrees(viewport.rotation), borderWidth: 1, borderColor: green,
     };
 
-    if (field.kind === 'text') form.createTextField(name).addToPage(page, position);
-    if (field.kind === 'checkbox') form.createCheckBox(name).addToPage(page, position);
-    if (field.kind === 'signature') addSignature(pdf, form, page, name, position);
-    if (field.kind === 'radio') {
+    if (field.kind === 'signature' && !adobeSign) {
+      setFieldProperties(addSignature(pdf, form, page, name, position), field);
+    } else if (field.kind === 'text' || field.kind === 'signature') {
+      const input = form.createTextField(name);
+      input.addToPage(page, position);
+      setFieldProperties(input.acroField.dict, field);
+    } else if (field.kind === 'checkbox') {
+      const checkbox = form.createCheckBox(name);
+      checkbox.addToPage(page, position);
+      setFieldProperties(checkbox.acroField.dict, field);
+    } else if (field.kind === 'radio') {
       if (!radioGroups.has(name)) {
-        radioGroups.set(name, form.createRadioGroup(name));
+        const group = form.createRadioGroup(name);
+        setFieldProperties(group.acroField.dict, field);
+        radioGroups.set(name, group);
         optionsByGroup.set(name, new Set());
       }
       const option = field.option.trim();
