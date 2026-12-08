@@ -47,6 +47,12 @@
               <label for="option">Giá trị lựa chọn</label>
               <input id="option" maxlength="100">
             </div>
+            <div id="signature-properties" hidden>
+              <label for="signer">Signer</label>
+              <input id="signer" type="text" pattern="signer[1-9][0-9]*" spellcheck="false"
+                autocomplete="off" autocapitalize="none" placeholder="signer1" aria-describedby="signer-help">
+              <small id="signer-help">Nhập signer1, signer2… theo thứ tự người nhận trong Acrobat Sign.</small>
+            </div>
             <label for="tooltip">Tooltip</label>
             <input id="tooltip" maxlength="250" placeholder="Enter your full name">
             <label class="required-label" for="required">
@@ -61,7 +67,7 @@
             <option value="adobe">Adobe Acrobat Sign</option>
             <option value="standard">PDF biểu mẫu</option>
           </select>
-          <small id="export-note">Gán các trường mới cho người ký thứ nhất.</small>
+          <small id="export-note">Chọn signer cho từng ô Signature. Các trường khác dùng signer1.</small>
         </div>
         <div class="sidebar-footer"><span data-icon="lock-keyhole"></span><span>Tài liệu chỉ nằm trong trình duyệt của bạn.</span></div>
       </aside>
