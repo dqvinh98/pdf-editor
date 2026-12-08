@@ -178,8 +178,9 @@ function drawFields() {
     widget.dataset.id = field.id;
     widget.innerHTML = icons[definitions[field.kind].icon];
     if (field.kind === 'text' || field.kind === 'signature') widget.append(document.createTextNode(field.name));
-    widget.title = field.kind === 'radio' ? field.name + ' · ' + field.option : field.name;
-    widget.setAttribute('aria-label', widget.title);
+    const label = field.kind === 'radio' ? field.name + ' · ' + field.option : field.name;
+    widget.title = field.tooltip.trim() || label;
+    widget.setAttribute('aria-label', field.required ? label + ' (bắt buộc)' : label);
     widget.setAttribute('aria-pressed', field === selected);
     positionWidget(widget, field);
     widget.addEventListener('click', event => {
@@ -252,6 +253,8 @@ function selectField(field) {
     byId('field-label').textContent = field.kind === 'radio' ? 'Tên nhóm radio' : 'Tên trường';
     byId('radio-properties').hidden = field.kind !== 'radio';
     byId('option').value = field.option ?? '';
+    byId('tooltip').value = field.tooltip;
+    byId('required').checked = field.required;
   }
   drawSidebar();
   for (const widget of overlay.children) widget.setAttribute('aria-pressed', Number(widget.dataset.id) === field?.id);
@@ -262,9 +265,12 @@ function addField(x, y) {
   const kind = activeTool;
   const definition = definitions[kind];
   const id = ++sequence;
+  const group = kind === 'radio' ? findRadioGroup('Radio') : undefined;
   const field = {
     id, kind, name: kind === 'radio' ? 'Radio' : definition.prefix + '_' + id,
     option: kind === 'radio' ? 'Option_' + id : undefined,
+    tooltip: group?.tooltip ?? '',
+    required: group?.required ?? false,
     page: pageNumber,
     width: Math.min(definition.width, pageSize.width),
     height: Math.min(definition.height, pageSize.height),
@@ -305,11 +311,40 @@ overlay.addEventListener('keydown', event => {
   }
 });
 
+function findRadioGroup(name) {
+  return fields.find(field => field !== selected && field.kind === 'radio' && field.name.trim() === name.trim());
+}
+
+function updateFieldProperty(property, value) {
+  if (!selected) return;
+  const group = selected.kind === 'radio'
+    ? fields.filter(field => field.kind === 'radio' && field.name.trim() === selected.name.trim())
+    : [selected];
+  for (const field of group) field[property] = value;
+  drawSidebar();
+  drawFields();
+}
+
 byId('name').addEventListener('input', event => {
   if (!selected) return;
   selected.name = event.target.value;
   drawSidebar();
   drawFields();
+});
+byId('name').addEventListener('change', () => {
+  if (selected?.kind !== 'radio') return;
+  const group = findRadioGroup(selected.name);
+  if (!group) return;
+  selected.tooltip = group.tooltip;
+  selected.required = group.required;
+  byId('tooltip').value = group.tooltip;
+  byId('required').checked = group.required;
+  drawFields();
+});
+byId('tooltip').addEventListener('input', event => updateFieldProperty('tooltip', event.target.value));
+byId('required').addEventListener('change', event => updateFieldProperty('required', event.target.checked));
+byId('export-format').addEventListener('change', event => {
+  byId('export-note').hidden = event.target.value !== 'adobe';
 });
 byId('option').addEventListener('input', event => {
   if (!selected) return;
@@ -355,11 +390,12 @@ byId('download').addEventListener('click', async () => {
   notify();
   const name = filename;
   try {
-    const result = await exportPdf(bytes, fields.map(field => ({ ...field })), source);
+    const adobeSign = byId('export-format').value === 'adobe';
+    const result = await exportPdf(bytes, fields.map(field => ({ ...field })), source, { adobeSign });
     const url = URL.createObjectURL(new Blob([result], { type: 'application/pdf' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = name.replace(/\.pdf$/i, '') + '-edited.pdf';
+    link.download = name.replace(/\.pdf$/i, '') + (adobeSign ? '-acrobat-sign.pdf' : '-edited.pdf');
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
   } catch (error) {

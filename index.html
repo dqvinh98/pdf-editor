@@ -31,10 +31,10 @@
           <p>Chọn một trường rồi bấm vào trang PDF để đặt trường.</p>
           <div class="tool-list">
             <button class="tool" data-tool="select" aria-pressed="true"><span class="tool-icon" data-icon="mouse-pointer-2"></span><span>Chọn trường<small>Di chuyển hoặc chỉnh sửa</small></span></button>
-            <button class="tool" data-tool="text" aria-pressed="false"><span class="tool-icon" data-icon="type"></span><span>Văn bản<small>Ô nhập nội dung</small></span></button>
-            <button class="tool" data-tool="checkbox" aria-pressed="false"><span class="tool-icon" data-icon="square-check"></span><span>Hộp kiểm<small>Bật hoặc tắt lựa chọn</small></span></button>
-            <button class="tool" data-tool="radio" aria-pressed="false"><span class="tool-icon" data-icon="circle-dot"></span><span>Nút radio<small>Một lựa chọn trong nhóm</small></span></button>
-            <button class="tool" data-tool="signature" aria-pressed="false"><span class="tool-icon" data-icon="signature"></span><span>Chữ ký<small>Trường chữ ký số</small></span></button>
+            <button class="tool" data-tool="text" aria-pressed="false"><span class="tool-icon" data-icon="type"></span><span>Text<small>Ô nhập nội dung</small></span></button>
+            <button class="tool" data-tool="checkbox" aria-pressed="false"><span class="tool-icon" data-icon="square-check"></span><span>Checkbox<small>Bật hoặc tắt lựa chọn</small></span></button>
+            <button class="tool" data-tool="radio" aria-pressed="false"><span class="tool-icon" data-icon="circle-dot"></span><span>Radio<small>Một lựa chọn trong nhóm</small></span></button>
+            <button class="tool" data-tool="signature" aria-pressed="false"><span class="tool-icon" data-icon="signature"></span><span>Signature<small>Ô dành cho người ký</small></span></button>
           </div>
         </div>
         <div class="field-section">
@@ -42,13 +42,26 @@
           <div id="field-list"></div>
           <div id="properties" hidden>
             <label id="field-label" for="name">Tên trường</label>
-            <input id="name" maxlength="100" spellcheck="false">
+            <input id="name" maxlength="100" spellcheck="false" placeholder="Full name">
             <div id="radio-properties" hidden>
               <label for="option">Giá trị lựa chọn</label>
               <input id="option" maxlength="100">
             </div>
+            <label for="tooltip">Tooltip</label>
+            <input id="tooltip" maxlength="250" placeholder="Enter your full name">
+            <label class="required-label" for="required">
+              <input id="required" type="checkbox"> Bắt buộc điền
+            </label>
             <button class="button delete" id="remove"><span data-icon="trash-2"></span>Xóa trường</button>
           </div>
+        </div>
+        <div class="export-settings">
+          <label for="export-format">Định dạng xuất</label>
+          <select id="export-format">
+            <option value="adobe">Adobe Acrobat Sign</option>
+            <option value="standard">PDF biểu mẫu</option>
+          </select>
+          <small id="export-note">Gán các trường mới cho người ký thứ nhất.</small>
         </div>
         <div class="sidebar-footer"><span data-icon="lock-keyhole"></span><span>Tài liệu chỉ nằm trong trình duyệt của bạn.</span></div>
       </aside>
