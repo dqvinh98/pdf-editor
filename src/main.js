@@ -232,6 +232,9 @@ function drawSidebar() {
     button.setAttribute('aria-current', field === selected);
     const text = document.createElement('strong');
     text.textContent = field.kind === 'radio' ? field.name + ' · ' + field.option : field.name;
+    if (field.kind === 'signature' && byId('export-format').value === 'adobe' && field.signer.trim()) {
+      text.append(' · ' + field.signer.trim());
+    }
     const page = document.createElement('span');
     page.textContent = 'Trang ' + field.page;
     button.append(text, page);
@@ -255,7 +258,9 @@ function selectField(field) {
     byId('option').value = field.option ?? '';
     byId('tooltip').value = field.tooltip;
     byId('required').checked = field.required;
+    byId('signer').value = field.signer ?? '';
   }
+  byId('signature-properties').hidden = field?.kind !== 'signature' || byId('export-format').value !== 'adobe';
   drawSidebar();
   for (const widget of overlay.children) widget.setAttribute('aria-pressed', Number(widget.dataset.id) === field?.id);
 }
@@ -269,6 +274,7 @@ function addField(x, y) {
   const field = {
     id, kind, name: kind === 'radio' ? 'Radio' : definition.prefix + '_' + id,
     option: kind === 'radio' ? 'Option_' + id : undefined,
+    signer: kind === 'signature' ? 'signer1' : undefined,
     tooltip: group?.tooltip ?? '',
     required: group?.required ?? false,
     page: pageNumber,
@@ -343,8 +349,16 @@ byId('name').addEventListener('change', () => {
 });
 byId('tooltip').addEventListener('input', event => updateFieldProperty('tooltip', event.target.value));
 byId('required').addEventListener('change', event => updateFieldProperty('required', event.target.checked));
+byId('signer').addEventListener('input', event => {
+  if (selected?.kind !== 'signature') return;
+  selected.signer = event.target.value;
+  drawSidebar();
+});
 byId('export-format').addEventListener('change', event => {
-  byId('export-note').hidden = event.target.value !== 'adobe';
+  const adobeSign = event.target.value === 'adobe';
+  byId('export-note').hidden = !adobeSign;
+  byId('signature-properties').hidden = !adobeSign || selected?.kind !== 'signature';
+  drawSidebar();
 });
 byId('option').addEventListener('input', event => {
   if (!selected) return;
