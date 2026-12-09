@@ -91,7 +91,7 @@ function setFieldProperties(dict, { required, tooltip }) {
 
 function getExportName(name, field, adobeSign) {
   if (!adobeSign) return name;
-  const required = field.required ? '!' : '';
+  const required = field.required ? '*' : '';
   if (field.kind !== 'signature') return required + name + '_es_:signer1';
   const signer = (field.signer ?? 'signer1').trim();
   if (!/^signer[1-9][0-9]*$/.test(signer)) {
