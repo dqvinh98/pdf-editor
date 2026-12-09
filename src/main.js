@@ -273,7 +273,8 @@ function selectField(field) {
   if (field) {
     byId('name').value = field.name;
     byId('field-label').textContent = field.kind === 'radio' ? 'Tên nhóm radio' : 'Tên trường';
-    byId('radio-properties').hidden = field.kind !== 'radio';
+    byId('option-properties').hidden = field.kind !== 'radio' && field.kind !== 'checkbox';
+    byId('option-label').textContent = field.kind === 'checkbox' ? 'Export value' : 'Giá trị lựa chọn';
     byId('option').value = field.option ?? '';
     byId('tooltip').value = field.tooltip;
     byId('required').checked = field.required;
@@ -294,7 +295,7 @@ function addField(x, y) {
   const group = kind === 'radio' ? findRadioGroup('Radio') : undefined;
   const field = {
     id, kind, name: kind === 'radio' ? 'Radio' : definition.prefix + '_' + id,
-    option: kind === 'radio' ? 'Option_' + id : undefined,
+    option: kind === 'radio' ? 'Option_' + id : kind === 'checkbox' ? 'Yes' : undefined,
     signer: kind === 'signature' ? 'signer1' : undefined,
     tooltip: group?.tooltip ?? '',
     required: group?.required ?? false,

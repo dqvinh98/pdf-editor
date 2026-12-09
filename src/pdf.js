@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, PDFNumber, PDFHexString, StandardFonts, degrees, rgb, rectangle, setLineWidth, setStrokingColor, stroke, concatTransformationMatrix, drawText, radians } from 'pdf-lib';
+import { PDFDocument, PDFDict, PDFName, PDFNumber, PDFHexString, StandardFonts, degrees, rgb, rectangle, setLineWidth, setStrokingColor, stroke, concatTransformationMatrix, drawText, radians } from 'pdf-lib';
 
 const ink = rgb(.11, .20, .17);
 const green = rgb(.04, .38, .29);
@@ -99,6 +99,18 @@ function setFieldProperties(dict, { required, tooltip }) {
   if (tooltip?.trim()) dict.set(PDFName.of('TU'), PDFHexString.fromText(tooltip.trim()));
 }
 
+function setCheckboxExportValue(checkbox, value) {
+  if (value === 'Yes') return;
+  const [widget] = checkbox.acroField.getWidgets();
+  const current = widget.getOnValue();
+  const replacement = PDFName.of(value.replaceAll('#', '#23'));
+  for (const appearance of Object.values(widget.getAppearances())) {
+    if (!(appearance instanceof PDFDict) || !appearance.has(current)) continue;
+    appearance.set(replacement, appearance.get(current));
+    appearance.delete(current);
+  }
+}
+
 function getExportName(name, field, adobeSign) {
   if (!adobeSign) return name;
   const required = field.required ? '*' : '';
@@ -181,8 +193,13 @@ export async function exportPdf(bytes, fields, document, { adobeSign = false } =
       input.addToPage(page, position);
       setFieldProperties(input.acroField.dict, field);
     } else if (field.kind === 'checkbox') {
+      const value = (field.option ?? 'Yes').trim();
+      if (!/^[ -~]+$/.test(value) || value === 'Off') {
+        throw new Error('Export value của Checkbox "' + label + '" phải dùng ký tự ASCII, không để trống hoặc dùng "Off".');
+      }
       const checkbox = form.createCheckBox(name);
       checkbox.addToPage(page, position);
+      setCheckboxExportValue(checkbox, value);
       setFieldProperties(checkbox.acroField.dict, field);
     } else if (field.kind === 'radio') {
       if (!radioGroups.has(name)) {
