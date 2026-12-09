@@ -31,6 +31,10 @@ npm run preview
 
 Lệnh build tạo các tệp tĩnh trong `dist/`. Mở địa chỉ Vite in ra, mặc định là <http://localhost:4173>, để kiểm tra bản build. Khi triển khai, đưa toàn bộ nội dung `dist/` lên dịch vụ hosting tệp tĩnh. `npm run preview` chỉ dùng để kiểm tra bản build trên máy local.
 
+## Đặt export value cho Checkbox
+
+Chọn ô **Checkbox** và nhập **Export value** (ví dụ `Accepted`). Mặc định là `Yes`. PDF dùng giá trị này khi ô được tick và dùng trạng thái `Off` khi bỏ tick. Dùng ký tự ASCII và giữ `Off` cho trạng thái bỏ tick.
+
 ## Xuất PDF để gửi agreement
 
 1. Thêm trường **Text**, **Checkbox**, **Radio** hoặc **Signature**. Chọn từng trường để đặt tên tiếng Anh, nhập tooltip và đánh dấu **Bắt buộc điền** nếu cần. Các nút radio cùng tên nhóm dùng chung tooltip và thiết lập bắt buộc.
