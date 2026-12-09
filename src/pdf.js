@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, PDFNumber, PDFHexString, StandardFonts, degrees, rgb, rectangle, setLineWidth, setStrokingColor, stroke } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFNumber, PDFHexString, StandardFonts, degrees, rgb, rectangle, setLineWidth, setStrokingColor, stroke, concatTransformationMatrix, drawText, radians } from 'pdf-lib';
 
 const ink = rgb(.11, .20, .17);
 const green = rgb(.04, .38, .29);
@@ -48,29 +48,39 @@ export async function makeSample() {
   return pdf.save();
 }
 
-function addSignature(pdf, form, page, name, { x, y, width, height, rotate }) {
-  const context = pdf.context;
+function signatureAppearance(pdf, font, label, width, height, rotate, fontSize) {
   const angle = rotate.angle * Math.PI / 180;
-  const right = [Math.cos(angle), Math.sin(angle)];
-  const up = [-right[1], right[0]];
-  const x2 = x + width * right[0] + height * up[0];
-  const y2 = y + width * right[1] + height * up[1];
-  const field = context.obj({ FT: 'Sig', T: PDFHexString.fromText(name), Kids: [] });
-  const ref = context.register(field);
-  const left = Math.min(x, x2);
-  const bottom = Math.min(y, y2);
-  const boxWidth = Math.abs(x2 - x);
-  const boxHeight = Math.abs(y2 - y);
-  const border = Math.min(1, boxWidth / 2, boxHeight / 2);
-  const appearance = context.register(context.formXObject([
+  const cos = Math.round(Math.cos(angle));
+  const sin = Math.round(Math.sin(angle));
+  const endX = width * cos - height * sin;
+  const endY = width * sin + height * cos;
+  const boxWidth = Math.abs(endX);
+  const boxHeight = Math.abs(endY);
+  const border = Math.min(1, width / 2, height / 2);
+  const fontName = PDFName.of('SignatureLabel');
+  const appearance = pdf.context.register(pdf.context.formXObject([
+    concatTransformationMatrix(cos, sin, -sin, cos, -Math.min(0, endX), -Math.min(0, endY)),
     setStrokingColor(green),
     setLineWidth(border),
-    rectangle(border / 2, border / 2, boxWidth - border, boxHeight - border),
+    rectangle(border / 2, border / 2, width - border, height - border),
     stroke(),
-  ], { BBox: [0, 0, boxWidth, boxHeight] }));
+    ...drawText(font.encodeText(label), {
+      font: fontName, size: fontSize, color: green, x: Math.min(4, width / 4),
+      y: (height - font.heightAtSize(fontSize, { descender: false })) / 2,
+      rotate: radians(0), xSkew: radians(0), ySkew: radians(0),
+    }),
+  ], { BBox: [0, 0, boxWidth, boxHeight], Resources: { Font: { SignatureLabel: font.ref } } }));
+  return { appearance, endX, endY };
+}
+
+function addSignature(pdf, form, page, name, { x, y, width, height, rotate }, font, fontSize) {
+  const context = pdf.context;
+  const field = context.obj({ FT: 'Sig', T: PDFHexString.fromText(name), Kids: [] });
+  const ref = context.register(field);
+  const { appearance, endX, endY } = signatureAppearance(pdf, font, name, width, height, rotate, fontSize);
   const widget = context.obj({
     Type: 'Annot', Subtype: 'Widget', Parent: ref, P: page.ref, F: 4,
-    Rect: [left, bottom, left + boxWidth, bottom + boxHeight],
+    Rect: [x + Math.min(0, endX), y + Math.min(0, endY), x + Math.max(0, endX), y + Math.max(0, endY)],
     AP: { N: appearance },
     MK: { R: rotate.angle, BC: [.04, .38, .29] },
     BS: { W: 1, S: 'S' },
@@ -117,6 +127,7 @@ export async function exportPdf(bytes, fields, document, { adobeSign = false } =
   const optionsByGroup = new Map();
   const viewports = new Map();
   const kindsByName = new Map();
+  let signatureFont;
 
   for (const field of fields) {
     const label = field.name.trim();
@@ -150,9 +161,22 @@ export async function exportPdf(bytes, fields, document, { adobeSign = false } =
       rotate: degrees(viewport.rotation), borderWidth: 1, borderColor: green,
     };
 
-    if (field.kind === 'signature' && !adobeSign) {
-      setFieldProperties(addSignature(pdf, form, page, name, position), field);
-    } else if (field.kind === 'text' || field.kind === 'signature') {
+    if (field.kind === 'signature') {
+      signatureFont ??= await pdf.embedFont(StandardFonts.Helvetica);
+      const fontSize = (field.fontSize ?? 11) / (viewport.userUnit ?? 1);
+      if (adobeSign) {
+        const input = form.createTextField(name);
+        input.addToPage(page, { ...position, borderWidth: 0 });
+        input.setFontSize(fontSize);
+        const widget = input.acroField.getWidgets()[0];
+        const { appearance } = signatureAppearance(pdf, signatureFont, label,
+          position.width, position.height, position.rotate, fontSize);
+        widget.setNormalAppearance(appearance);
+        setFieldProperties(input.acroField.dict, field);
+      } else {
+        setFieldProperties(addSignature(pdf, form, page, name, position, signatureFont, fontSize), field);
+      }
+    } else if (field.kind === 'text') {
       const input = form.createTextField(name);
       input.addToPage(page, position);
       setFieldProperties(input.acroField.dict, field);

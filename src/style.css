@@ -100,3 +100,7 @@ canvas{display:block}
   .viewer{height:65vh;min-height:350px}
   .viewport{padding:12px}
 }
+
+.signature-size{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.signature-size input{display:block;margin-top:4px}
+.signature-label{min-width:0;overflow:hidden;text-overflow:ellipsis}

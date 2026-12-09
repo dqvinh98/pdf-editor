@@ -10,6 +10,11 @@ const viewport = byId('viewport');
 const overlay = byId('fields');
 const canvas = byId('canvas');
 const tools = [...document.querySelectorAll('[data-tool]')];
+const signatureSizes = [
+  ['signature-width', 'width', 'pageWidth'],
+  ['signature-height', 'height', 'pageHeight'],
+  ['signature-font-size', 'fontSize', 'height'],
+];
 const definitions = {
   text: { label: 'Văn bản', prefix: 'Text', icon: 'type', width: 160, height: 25 },
   checkbox: { label: 'Hộp kiểm', prefix: 'Checkbox', icon: 'square-check', width: 18, height: 18 },
@@ -167,6 +172,7 @@ function positionWidget(widget, field) {
   widget.style.top = field.y * scale + 'px';
   widget.style.width = field.width * scale + 'px';
   widget.style.height = field.height * scale + 'px';
+  if (field.kind === 'signature') widget.style.fontSize = field.fontSize * scale + 'px';
 }
 
 function drawFields() {
@@ -177,7 +183,13 @@ function drawFields() {
     widget.dataset.kind = field.kind;
     widget.dataset.id = field.id;
     widget.innerHTML = icons[definitions[field.kind].icon];
-    if (field.kind === 'text' || field.kind === 'signature') widget.append(document.createTextNode(field.name));
+    if (field.kind === 'text') widget.append(document.createTextNode(field.name));
+    if (field.kind === 'signature') {
+      const caption = document.createElement('span');
+      caption.className = 'signature-label';
+      caption.textContent = field.name;
+      widget.append(caption);
+    }
     const label = field.kind === 'radio' ? field.name + ' · ' + field.option : field.name;
     widget.title = field.tooltip.trim() || label;
     widget.setAttribute('aria-label', field.required ? label + ' (bắt buộc)' : label);
@@ -213,8 +225,8 @@ function drawFields() {
 }
 
 function moveField(field, x, y) {
-  field.x = Math.max(0, Math.min(pageSize.width - field.width, x));
-  field.y = Math.max(0, Math.min(pageSize.height - field.height, y));
+  field.x = Math.max(0, Math.min(field.pageWidth - field.width, x));
+  field.y = Math.max(0, Math.min(field.pageHeight - field.height, y));
 }
 
 function drawSidebar() {
@@ -247,6 +259,13 @@ function drawSidebar() {
   }
 }
 
+function showSignatureSizes(field) {
+  for (const [id, key, maxKey] of signatureSizes) {
+    byId(id).max = field[maxKey];
+    byId(id).value = Number(field[key].toFixed(2));
+  }
+}
+
 function selectField(field) {
   selected = field;
   if (field) setTool('select');
@@ -260,6 +279,8 @@ function selectField(field) {
     byId('required').checked = field.required;
     byId('signer').value = field.signer ?? '';
   }
+  byId('signature-size').hidden = field?.kind !== 'signature';
+  if (field?.kind === 'signature') showSignatureSizes(field);
   byId('signature-properties').hidden = field?.kind !== 'signature' || byId('export-format').value !== 'adobe';
   drawSidebar();
   for (const widget of overlay.children) widget.setAttribute('aria-pressed', Number(widget.dataset.id) === field?.id);
@@ -278,6 +299,9 @@ function addField(x, y) {
     tooltip: group?.tooltip ?? '',
     required: group?.required ?? false,
     page: pageNumber,
+    pageWidth: pageSize.width,
+    pageHeight: pageSize.height,
+    fontSize: Math.min(11, pageSize.height),
     width: Math.min(definition.width, pageSize.width),
     height: Math.min(definition.height, pageSize.height),
   };
@@ -349,6 +373,22 @@ byId('name').addEventListener('change', () => {
 });
 byId('tooltip').addEventListener('input', event => updateFieldProperty('tooltip', event.target.value));
 byId('required').addEventListener('change', event => updateFieldProperty('required', event.target.checked));
+for (const [id, key, maxKey] of signatureSizes) {
+  byId(id).addEventListener('change', event => {
+    const field = selected;
+    if (field?.kind !== 'signature') return;
+    const value = event.target.valueAsNumber;
+    if (Number.isFinite(value)) {
+      field[key] = Math.min(field[maxKey], Math.max(1, value));
+      field.fontSize = Math.min(field.fontSize, field.height);
+      moveField(field, field.x, field.y);
+    }
+    showSignatureSizes(field);
+    const widget = overlay.querySelector(`[data-id="${field.id}"]`);
+    if (widget && field.page === pageNumber) positionWidget(widget, field);
+  });
+}
+
 byId('signer').addEventListener('input', event => {
   if (selected?.kind !== 'signature') return;
   selected.signer = event.target.value;
