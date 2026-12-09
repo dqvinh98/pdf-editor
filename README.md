@@ -34,7 +34,7 @@ Lệnh build tạo các tệp tĩnh trong `dist/`. Mở địa chỉ Vite in ra,
 ## Xuất PDF để gửi agreement
 
 1. Thêm trường **Text**, **Checkbox**, **Radio** hoặc **Signature**. Chọn từng trường để đặt tên tiếng Anh, nhập tooltip và đánh dấu **Bắt buộc điền** nếu cần. Các nút radio cùng tên nhóm dùng chung tooltip và thiết lập bắt buộc.
-2. Chọn **Adobe Acrobat Sign** trong **Định dạng xuất**, rồi tải PDF xuống. Mỗi ô **Signature** có thể chọn **Signer** theo thứ tự người nhận trong Acrobat Sign, chẳng hạn `signer1` hoặc `signer2`. Mặc định là `signer1`. Ví dụ, ô có tên `Approver` và signer `signer2` được xuất thành `Approver_es_:signer2:signature`. Các trường khác dùng `signer1`.
+2. Chọn **Adobe Acrobat Sign** trong **Định dạng xuất**, rồi tải PDF xuống. Mỗi ô **Signature** có thể chọn **Signer** theo thứ tự người nhận trong Acrobat Sign, chẳng hạn `signer1` hoặc `signer2`. Mặc định là `signer1`. Khi chọn ô **Signature**, bạn có thể chỉnh chiều rộng, chiều cao và cỡ chữ của nhãn trong ô, tính bằng point. Acrobat Sign tự hiển thị chữ ký sau khi người nhận ký. Ví dụ, ô có tên `Approver` và signer `signer2` được xuất thành `Approver_es_:signer2:signature`. Các trường khác dùng `signer1`.
 3. Trong Acrobat Sign, tải PDF vào agreement, thêm người nhận và vào bước xem trước để xác nhận vị trí, người nhận, loại trường, tooltip và thiết lập bắt buộc trước khi gửi.
 
 Chọn **PDF biểu mẫu** để xuất AcroForm thông thường với trường chữ ký số PDF gốc. Tooltip được lưu trong PDF ở cả hai định dạng.
